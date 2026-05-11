@@ -1,0 +1,155 @@
+export default function EscapeMasterRPG() { const rooms = [ { name: "Utilitas", skulls: 4 }, { name: "Ruang Rapat", skulls: 23 }, { name: "Direktur Pabrik", skulls: 8 }, { name: "Pemantauan", skulls: 15 }, { name: "Ruang Kerja", skulls: 11 }, { name: "Keuangan", skulls: 8 }, { name: "HRD", skulls: 13 }, ];
+
+const endings = { direktur: "Direktur Pabrik muncul 3x. Kamu menemukan dalang utama!", rapat: "Ruang rapat berulang 3x. Loop berhasil dipatahkan.", gagal: "Kamu terjebak di loop 10 periode... Escape gagal.", };
+
+const [position, setPosition] = React.useState(0); const [direction, setDirection] = React.useState(1); const [loopCount, setLoopCount] = React.useState(0); const [hp, setHp] = React.useState(100); const [logs, setLogs] = React.useState([ "Escape Master dimulai. Temukan pola bolak-balik sebelum loop periode berakhir!", ]); const [directorCount, setDirectorCount] = React.useState(0); const [meetingCount, setMeetingCount] = React.useState(0); const [gameOver, setGameOver] = React.useState(false); const [ending, setEnding] = React.useState("");
+
+const currentRoom = rooms[position];
+
+function addLog(text) { setLogs((prev) => [text, ...prev.slice(0, 7)]); }
+
+function nextMove() { if (gameOver) return;
+
+let newPos = position + direction;
+let newDirection = direction;
+let newLoop = loopCount;
+
+// Pola bolak-balik otomatis
+if (newPos >= rooms.length) {
+  newDirection = -1;
+  newPos = rooms.length - 2;
+  newLoop++;
+  addLog("Loop balik terdeteksi! Sistem berubah arah.");
+}
+
+if (newPos < 0) {
+  newDirection = 1;
+  newPos = 1;
+  newLoop++;
+  addLog("Loop maju aktif kembali!");
+}
+
+const room = rooms[newPos];
+
+// Damage berdasarkan tengkorak
+const damage = Math.floor(room.skulls / 2);
+const newHp = hp - damage;
+
+addLog(
+  `Masuk ${room.name} | Tengkorak: ${room.skulls} | HP -${damage}`
+);
+
+// Hitung pola ruangan
+let newDirector = directorCount;
+let newMeeting = meetingCount;
+
+if (room.name === "Direktur Pabrik") {
+  newDirector++;
+  addLog(`Direktur Pabrik muncul ${newDirector}x`);
+}
+
+if (room.name === "Ruang Rapat") {
+  newMeeting++;
+  addLog(`Ruang Rapat muncul ${newMeeting}x`);
+}
+
+// Ending rahasia
+if (newDirector >= 3) {
+  setEnding(endings.direktur);
+  setGameOver(true);
+} else if (newMeeting >= 3) {
+  setEnding(endings.rapat);
+  setGameOver(true);
+} else if (newLoop >= 10 || newHp <= 0) {
+  setEnding(endings.gagal);
+  setGameOver(true);
+}
+
+setPosition(newPos);
+setDirection(newDirection);
+setLoopCount(newLoop);
+setHp(newHp);
+setDirectorCount(newDirector);
+setMeetingCount(newMeeting);
+
+}
+
+function resetGame() { setPosition(0); setDirection(1); setLoopCount(0); setHp(100); setLogs(["Game direset. Escape dimulai lagi..."]); setDirectorCount(0); setMeetingCount(0); setGameOver(false); setEnding(""); }
+
+return ( <div className="min-h-screen bg-black text-white p-6 font-mono"> <div className="max-w-4xl mx-auto"> <h1 className="text-4xl font-bold mb-4 text-red-500"> ESCAPE MASTER RPG </h1>
+
+<div className="grid md:grid-cols-2 gap-4">
+      <div className="bg-zinc-900 rounded-2xl p-5 shadow-lg border border-red-500">
+        <h2 className="text-2xl mb-3">Status Pemain</h2>
+
+        <div className="space-y-2 text-lg">
+          <p>❤️ HP: {hp}</p>
+          <p>🔁 Loop: {loopCount}/10</p>
+          <p>
+            📍 Lokasi: <span className="text-red-400">{currentRoom.name}</span>
+          </p>
+          <p>☠️ Tengkorak: {currentRoom.skulls}</p>
+          <p>
+            ↔️ Arah: {direction === 1 ? "Maju" : "Mundur"}
+          </p>
+        </div>
+
+        <button
+          onClick={nextMove}
+          disabled={gameOver}
+          className="mt-5 px-5 py-3 rounded-xl bg-red-600 hover:bg-red-700 transition disabled:opacity-40"
+        >
+          Lanjut Gerak
+        </button>
+
+        <button
+          onClick={resetGame}
+          className="mt-5 ml-3 px-5 py-3 rounded-xl bg-zinc-700 hover:bg-zinc-600 transition"
+        >
+          Reset
+        </button>
+      </div>
+
+      <div className="bg-zinc-900 rounded-2xl p-5 shadow-lg border border-white/20">
+        <h2 className="text-2xl mb-3">Riwayat Loop</h2>
+
+        <div className="space-y-2 text-sm max-h-[300px] overflow-auto">
+          {logs.map((log, i) => (
+            <div key={i} className="border-b border-white/10 pb-2">
+              {log}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div className="mt-6 bg-zinc-900 rounded-2xl p-5 border border-red-500">
+      <h2 className="text-2xl mb-3">Pola Bolak-Balik</h2>
+
+      <div className="flex flex-wrap gap-3">
+        {rooms.map((room, index) => (
+          <div
+            key={index}
+            className={`px-4 py-3 rounded-xl border transition-all ${
+              index === position
+                ? "bg-red-600 border-red-300 scale-105"
+                : "bg-zinc-800 border-zinc-700"
+            }`}
+          >
+            <p className="font-bold">{room.name}</p>
+            <p className="text-sm">☠️ {room.skulls}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {gameOver && (
+      <div className="mt-6 bg-red-950 border border-red-400 rounded-2xl p-6 text-center animate-pulse">
+        <h2 className="text-3xl font-bold mb-3">GAME OVER</h2>
+        <p className="text-lg">{ending}</p>
+      </div>
+    )}
+  </div>
+</div>
+
+); }
